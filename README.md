@@ -11,7 +11,8 @@ It brings the same idea to WinSCP: a one-click list of your saved WinSCP session
 - The list re-scans automatically (every 60 seconds by default) and updates when you add or remove a session in WinSCP.
 
 ### Settings
-- Edit the variables at the top of `WinSCPpal.ini` to set the path to `WinSCP.exe` (`WinSCPPath`), the skin width, the refresh interval and the colours.
+- Edit the variables in `@Resources\Variables.inc` to set the path to `WinSCP.exe` (`WinSCPPath`), the skin width, the refresh interval and the colours.
+- Your settings are kept when you upgrade, as long as the installer's "Backup skins" option stays on (the default). Upgrading from 1.1 resets them once, so note any changes first.
 
 ### Requirements
 - Rainmeter 4.3 or later and WinSCP.

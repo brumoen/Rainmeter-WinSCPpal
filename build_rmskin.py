@@ -7,8 +7,11 @@ The skin name is the name of the .ini file next to this script (PuTTYpal.ini
 gives PuTTYpal), and the version is read from its [Metadata] section. If there
 is more than one .ini here, choose the main one with --skin NAME.
 
-The package holds the .ini files next to this script and everything in
-@Resources. Nothing else in the repository is included.
+The package holds the .ini files next to this script, LICENSE and everything
+in @Resources. Nothing else in the repository is included.
+
+If @Resources/Variables.inc exists, the package tells the Skin Installer to
+keep the user's values in it when the skin is upgraded.
 
 The packaged Sessions.inc is an empty placeholder (no session names), made by
 running a copy of the skin's own generator against a registry key that does
@@ -31,6 +34,7 @@ ROOT = Path(__file__).resolve().parent
 OUT_DIR = ROOT / "Packages"
 MIN_RAINMETER = "4.3"
 SESSIONS = "@Resources/Sessions.inc"
+VARIABLES = "@Resources/Variables.inc"
 NOT_SKIN_INIS = {"desktop.ini", "rmskin.ini"}
 
 
@@ -92,7 +96,10 @@ def placeholder_sessions() -> bytes:
 
 def package_files() -> list:
     resources = [p for p in (ROOT / "@Resources").rglob("*") if p.is_file()]
-    return skin_inis() + sorted(resources)
+    license_file = ROOT / "LICENSE"
+    if not license_file.is_file():
+        raise SystemExit("LICENSE is missing; the package has to include it")
+    return skin_inis() + [license_file] + sorted(resources)
 
 
 def build(skin: str) -> Path:
@@ -107,6 +114,8 @@ def build(skin: str) -> Path:
         f"Load={skin}\\{skin}.ini\r\n"
         f"MinimumRainmeter={MIN_RAINMETER}\r\n"
     )
+    if (ROOT / VARIABLES).is_file():
+        rmskin_ini += f"VariableFiles={skin}\\" + VARIABLES.replace("/", "\\") + "\r\n"
     placeholder = placeholder_sessions()
 
     buf = io.BytesIO()
