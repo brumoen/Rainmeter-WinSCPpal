@@ -1,0 +1,3 @@
+# local package builds
+Packages/
+__pycache__/

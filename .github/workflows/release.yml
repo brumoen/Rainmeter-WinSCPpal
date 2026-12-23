@@ -1,0 +1,77 @@
+name: Draft release
+
+# Builds the .rmskin package and creates a DRAFT release when Version= in the
+# skin's .ini is higher than every existing release. Nothing is published
+# until you click Publish.
+
+on:
+  push:
+    branches: [main]
+    paths: [WinSCPpal.ini]
+  workflow_dispatch: # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write # needed to create the draft release
+
+concurrency:
+  group: draft-release
+  cancel-in-progress: false
+
+env:
+  SKIN: WinSCPpal
+
+jobs:
+  draft-release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest # the packaging script runs the PowerShell generator
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history and tags
+
+      - name: Check whether the version is new
+        id: check
+        shell: bash
+        run: |
+          version=$(python build_rmskin.py --version)
+          # Drafts count too, so an unpublished draft is not created twice.
+          released=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          highest=$(printf '%s\n%s\n' "$released" "$(git tag --list)" | tr -d '\r' \
+            | sed -n 's/^v\([0-9][0-9.]*\)$/\1/p' | sort -V | tail -n 1)
+          newest=$(printf '%s\n%s\n' "$highest" "$version" | sort -V | tail -n 1)
+          if [ "$version" != "$highest" ] && [ "$newest" = "$version" ]; then
+            echo "Version $version is new (highest so far: ${highest:-none})."
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Version $version is not higher than $highest. Nothing to release."
+          fi
+
+      - name: Build the package
+        if: steps.check.outputs.build == 'true'
+        run: python build_rmskin.py
+
+      - name: Create the draft release
+        if: steps.check.outputs.build == 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          previous=$(git tag --list 'v[0-9]*' --sort=-v:refname | sed -n 1p)
+          if [ -n "$previous" ]; then
+            {
+              echo "### Changes since $previous"
+              git log --no-merges --format='- %s' "$previous..HEAD"
+            } > changes.md
+          else
+            : > changes.md
+          fi
+          sed -e "s/{{VERSION}}/$VERSION/g" -e '/{{CHANGES}}/{' -e 'r changes.md' -e 'd' -e '}' \
+            .github/release-notes.md > notes.md
+          gh release create "v$VERSION" "Packages/${SKIN}_${VERSION}.rmskin" \
+            --draft \
+            --title "$SKIN for Rainmeter $VERSION" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA"
