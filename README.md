@@ -1,6 +1,6 @@
-# Rainmaker WinSCPpal Skin
+# Rainmeter WinSCPpal Skin
 
-A Rainmeter skin for **WinSCP**, the companion to [Rainmaker PuTTYpal](https://github.com/brumoen/Rainmaker-PuTTYpal), which is a Rainmeter conversion of **PuTTYpal**, the Windows Sidebar gadget by Matt Dwyer.
+A Rainmeter skin for **WinSCP**, the companion to [Rainmeter PuTTYpal](https://github.com/brumoen/Rainmeter-PuTTYpal), which is a Rainmeter conversion of **PuTTYpal**, the Windows Sidebar gadget by Matt Dwyer.
 
 It brings the same idea to WinSCP: a one-click list of your saved WinSCP sessions on the desktop, as a skin for current Windows versions.
 
